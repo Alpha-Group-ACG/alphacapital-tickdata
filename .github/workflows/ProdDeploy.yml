@@ -1,0 +1,28 @@
+name: Dev Pipeline
+
+on:
+  push:
+    branches: ["prod"]
+
+jobs:
+  Deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+
+      - name: Execute commands on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_SERVER_IP }}
+          username: ${{ secrets.PROD_SERVER_USER }}
+          key: ${{ secrets.PROD_SERVER_USER }}
+          port: 22
+          script: |
+            cd ${{ secrets.DEV_PATH }}
+            source .venv/bin/activate
+            git pull
+            sudo /bin/systemctl restart fastapi.service
+
