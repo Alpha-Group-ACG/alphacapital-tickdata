@@ -27,12 +27,12 @@ data_reshample_dict = {
 
 
 def get_candle_data(timeline,symbol, start_date, end_date):
-    start_date = pd.to_datetime(start_date)
-    end_date = pd.to_datetime(end_date)
+    start_date = pd.to_datetime(start_date) - datetime.timedelta(hours=3)
+    end_date = pd.to_datetime(end_date) - datetime.timedelta(hours=3)
     df = get_symbol_data(symbol, start_date, end_date, columns=["time", "open", "high", "low", "close", "volume"])
     result = []
     if not df.empty:
-        df['time'] = pd.to_datetime(df['time'])
+        df['time'] = pd.to_datetime(df['time']) + datetime.timedelta(hours=3)
         df.set_index('time', inplace=True)
 
         # Resample to 5-hour intervals with OHLC (Open-High-Low-Close) aggregation
