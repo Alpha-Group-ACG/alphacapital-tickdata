@@ -27,8 +27,8 @@ data_reshample_dict = {
 
 
 def get_candle_data(timeline,symbol, start_date, end_date):
-    start_date = pd.to_datetime(start_date) + datetime.timedelta(hours=3)
-    end_date = pd.to_datetime(end_date) + datetime.timedelta(hours=3)
+    start_date = pd.to_datetime(start_date)
+    end_date = pd.to_datetime(end_date)
     df = get_symbol_data(symbol, start_date, end_date, columns=["time", "open", "high", "low", "close", "volume"])
     result = []
     if not df.empty:
