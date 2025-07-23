@@ -1,3 +1,4 @@
+import datetime
 import requests
 import pandas as pd
 from db.get_data import get_symbol_data
@@ -26,10 +27,10 @@ data_reshample_dict = {
 
 
 def get_candle_data(timeline,symbol, start_date, end_date):
-
+    start_date = pd.to_datetime(start_date) + datetime.timedelta(hours=3)
+    end_date = pd.to_datetime(end_date) + datetime.timedelta(hours=3)
     df = get_symbol_data(symbol, start_date, end_date, columns=["time", "open", "high", "low", "close", "volume"])
     result = []
-    print(df)
     if not df.empty:
         df['time'] = pd.to_datetime(df['time'])
         df.set_index('time', inplace=True)
@@ -49,6 +50,7 @@ def get_candle_data(timeline,symbol, start_date, end_date):
         grouped.reset_index(inplace=True)
         grouped.dropna(inplace=True)
         # Convert to list of dictionaries (if needed)
+        grouped.sort_values(by='time', inplace=True)
         result = grouped.to_dict('records')
         return result
     else:

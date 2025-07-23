@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from auth import authenticate
@@ -19,7 +20,7 @@ async def Intial_Router_View(request:Request):
     }
 
 @symbol_router.get("/symbol/{symbol}",  dependencies=[Depends(authenticate)], status_code=status.HTTP_200_OK)
-async def get_symbol_data(request: Request, symbol:str, start_date: str = Query(default=None),
-                         end_date: str = Query(default=None), timeline:Category=Query(..., description="Select a timeline")):
+async def get_symbol_data(request: Request, symbol:str, start_date: datetime = Query(default=None),
+                         end_date: datetime = Query(default=None), timeline:Category=Query(..., description="Select a timeline")):
     data = get_candle_data(timeline, symbol, start_date, end_date)
     return list(data)

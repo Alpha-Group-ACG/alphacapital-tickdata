@@ -11,7 +11,7 @@ def get_symbol_data(symbol: str, start_date: datetime.date, end_date: datetime.d
         with connection_pool.connect() as conn:
             cols = ", ".join(columns) if columns else "*"
             query = text(f"SELECT {cols} FROM forex_tickdata WHERE symbol = :symbol AND time BETWEEN :start_date AND :end_date;")
-            df = pd.read_sql_query(query, conn, params={"symbol": symbol, "start_date": start_date, "end_date": end_date})
+            df = pd.read_sql_query(query, conn, params={"symbol": symbol.lower(), "start_date": start_date, "end_date": end_date})
             return df
     except Exception as e:
         print("Error -> ", e)
