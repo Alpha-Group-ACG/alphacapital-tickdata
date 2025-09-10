@@ -1,5 +1,10 @@
 from enum import Enum
 
+from fastapi import Query
+from pydantic import BaseModel
+from typing import Optional
+
+
 
 class Category(str, Enum):
     MONTHLY = "monthly"
@@ -16,3 +21,17 @@ class Category(str, Enum):
     THREE_MONTH = "three_month"
     SIX_MONTH = "six_month"
     ONE_YEAR = "one_year"
+
+class TradeDirection(str, Enum):
+    long = "long"
+    short = "short"
+
+class SymbolRequest(BaseModel):
+    start_date: Optional[str] = Query(None) 
+    end_date: Optional[str] = Query(None)
+    open_time: Optional[str] = Query(None)
+    close_time: Optional[str] = Query(None)
+    open_price: Optional[float] = Query(None)
+    close_price: Optional[float] = Query(None) 
+    timeline: Category = Query(...)
+    direction: Optional[TradeDirection] = Query(TradeDirection.long)

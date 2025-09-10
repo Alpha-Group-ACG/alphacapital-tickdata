@@ -2,7 +2,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from auth import authenticate
-from models import Category
+from models import Category, SymbolRequest
 from utils import get_candle_data
 
 
@@ -19,8 +19,8 @@ async def Intial_Router_View(request:Request):
         "message":"CRM Router Working!"
     }
 
-@symbol_router.get("/symbol/{symbol}",  dependencies=[Depends(authenticate)], status_code=status.HTTP_200_OK)
-async def get_symbol_data(request: Request, symbol:str, start_date: datetime = Query(default=None),
-                         end_date: datetime = Query(default=None), timeline:Category=Query(..., description="Select a timeline")):
-    data = get_candle_data(timeline, symbol, start_date, end_date)
-    return list(data)
+
+@symbol_router.post("/symbol/{symbol}",  dependencies=[Depends(authenticate)], status_code=status.HTTP_200_OK)
+async def get_symbol_data(symbol:str, request:SymbolRequest):
+    data = get_candle_data(symbol, request)
+    return data

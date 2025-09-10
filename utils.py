@@ -1,8 +1,6 @@
-import datetime
-import requests
 import pandas as pd
 from db.get_data import get_symbol_data
-from models import Category
+from models import Category, TradeDirection, SymbolRequest
 
 data_reshample_dict = {
     Category.ONE_MINUTE:"1T",
@@ -26,16 +24,23 @@ data_reshample_dict = {
 
 
 
-def get_candle_data(timeline,symbol, start_date, end_date):
-    start_date = pd.to_datetime(start_date) - datetime.timedelta(hours=3)
-    end_date = pd.to_datetime(end_date) - datetime.timedelta(hours=3)
-    df = get_symbol_data(symbol, start_date, end_date, columns=["time", "open", "high", "low", "close", "volume"])
+def get_candle_data(
+    symbol:str,
+    request:SymbolRequest,
+    pip_size:float=0.0001
+):
+    df = get_symbol_data(
+        symbol,
+        request.start_date,
+        request.end_date,
+        columns=["time", "open", "high", "low", "close", "volume", "symbol"]
+    )
     result = []
     if not df.empty:
-        df['time'] = pd.to_datetime(df['time']) + datetime.timedelta(hours=3)
+        df['time'] = pd.to_datetime(df['time'])
         df.set_index('time', inplace=True)
 
-        # Resample to 5-hour intervals with OHLC (Open-High-Low-Close) aggregation
+        # Resample data
         ohlc_dict = {
             'open': 'first',
             'high': 'max',
@@ -43,15 +48,63 @@ def get_candle_data(timeline,symbol, start_date, end_date):
             'close': 'last',
             'volume': 'sum'
         }
-        # Group by 5-hour intervals
-        grouped = df.resample(data_reshample_dict[timeline]).agg(ohlc_dict)
+        grouped = df.resample(data_reshample_dict[request.timeline]).agg(ohlc_dict)
 
-        # Reset index to make 'date' a column again
         grouped.reset_index(inplace=True)
         grouped.dropna(inplace=True)
-        # Convert to list of dictionaries (if needed)
-        grouped.sort_values(by='time', inplace=True)
-        result = grouped.to_dict('records')
-        return result
+
+        # --- Calculate MAE / MFE ---
+        # Restrict to period between open_time and close_time
+        open_time = pd.to_datetime(request.open_time).tz_localize("UTC")
+        close_time = pd.to_datetime(request.close_time).tz_localize("UTC")
+
+        # Restrict to period between open_time and close_time
+        trade_period = grouped[(grouped['time'] >= open_time) &
+                            (grouped['time'] <= close_time)]
+
+        mae = mfe = mae_pips = mfe_pips = None
+        mae_time = mfe_time = None
+
+        if not trade_period.empty:
+            highs = trade_period[['time', 'high']]
+            lows = trade_period[['time', 'low']]
+
+            if request.direction == TradeDirection.long:  # long
+                # Favorable = highest high
+                mfe_row = highs.loc[highs['high'].idxmax()]
+                mfe = mfe_row['high'] - request.open_price
+                mfe_time = mfe_row['time']
+
+                # Adverse = lowest low
+                mae_row = lows.loc[lows['low'].idxmin()]
+                mae = mae_row['low'] - request.open_price
+                mae_time = mae_row['time']
+
+            else:  # short
+                # Favorable = lowest low
+                mfe_row = lows.loc[lows['low'].idxmin()]
+                mfe = request.open_price - mfe_row['low']
+                mfe_time = mfe_row['time']
+
+                # Adverse = highest high
+                mae_row = highs.loc[highs['high'].idxmax()]
+                mae = request.open_price - mae_row['high']
+                mae_time = mae_row['time']
+
+            # Convert to pips
+            mfe_pips = mfe / pip_size
+            mae_pips = mae / pip_size
+
+            result = grouped.to_dict('records')
+            return {
+                "candles": result,
+                "mae": mae,
+                "mfe": mfe,
+                "mae_time": mae_time,
+                "mfe_time": mfe_time,
+                "mae_pips": mae_pips,
+                "mfe_pips": mfe_pips,
+                "direction": request.direction
+            }
     else:
         return []
