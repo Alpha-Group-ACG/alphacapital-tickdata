@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 
 from fastapi import Query
@@ -27,10 +28,10 @@ class TradeDirection(str, Enum):
     short = "short"
 
 class SymbolRequest(BaseModel):
-    start_date: Optional[str] = Query(None) 
-    end_date: Optional[str] = Query(None)
-    open_time: Optional[str] = Query(None)
-    close_time: Optional[str] = Query(None)
+    start_date: Optional[datetime] = Query(None) 
+    end_date: Optional[datetime] = Query(None)
+    open_time: Optional[datetime] = Query(None)
+    close_time: Optional[datetime] = Query(None)
     open_price: Optional[float] = Query(None)
     close_price: Optional[float] = Query(None) 
     timeline: Category = Query(...)

@@ -32,8 +32,14 @@ def get_candle_data(
 ):
     start_date = pd.to_datetime(request.start_date) - datetime.timedelta(hours=3)
     end_date = pd.to_datetime(request.end_date) - datetime.timedelta(hours=3)
-    open_time = pd.to_datetime(request.open_time) - datetime.timedelta(hours=3)
-    close_time = pd.to_datetime(request.close_time) - datetime.timedelta(hours=3)
+    open_time = pd.to_datetime(request.open_time)
+    close_time = pd.to_datetime(request.close_time)
+    
+    # Ensure timezone consistency - make them timezone-naive to match the dataframe
+    if open_time.tz is not None:
+        open_time = open_time.tz_localize(None)
+    if close_time.tz is not None:
+        close_time = close_time.tz_localize(None)
     
     df = get_symbol_data(
         symbol,
@@ -43,7 +49,10 @@ def get_candle_data(
     )
     result = []
     if not df.empty:
-        df['time'] = pd.to_datetime(df['time'])
+        df['time'] = pd.to_datetime(df['time']) + datetime.timedelta(hours=3)
+        # Ensure timezone consistency - make dataframe time column timezone-naive
+        if df['time'].dt.tz is not None:
+            df['time'] = df['time'].dt.tz_localize(None)
         df.set_index('time', inplace=True)
 
         # Resample data
@@ -58,6 +67,7 @@ def get_candle_data(
 
         grouped.reset_index(inplace=True)
         grouped.dropna(inplace=True)
+
 
         # Restrict to period between open_time and close_time
         trade_period = grouped[(grouped['time'] >= open_time) &
