@@ -1,3 +1,4 @@
+import datetime
 import pandas as pd
 from db.get_data import get_symbol_data
 from models import Category, TradeDirection, SymbolRequest
@@ -29,10 +30,15 @@ def get_candle_data(
     request:SymbolRequest,
     pip_size:float=0.0001
 ):
+    start_date = pd.to_datetime(request.start_date) - datetime.timedelta(hours=3)
+    end_date = pd.to_datetime(request.end_date) - datetime.timedelta(hours=3)
+    open_time = pd.to_datetime(request.open_time) - datetime.timedelta(hours=3)
+    close_time = pd.to_datetime(request.close_time) - datetime.timedelta(hours=3)
+    
     df = get_symbol_data(
         symbol,
-        request.start_date,
-        request.end_date,
+        start_date,
+        end_date,
         columns=["time", "open", "high", "low", "close", "volume", "symbol"]
     )
     result = []
@@ -52,11 +58,6 @@ def get_candle_data(
 
         grouped.reset_index(inplace=True)
         grouped.dropna(inplace=True)
-
-        # --- Calculate MAE / MFE ---
-        # Restrict to period between open_time and close_time
-        open_time = pd.to_datetime(request.open_time).tz_localize("UTC")
-        close_time = pd.to_datetime(request.close_time).tz_localize("UTC")
 
         # Restrict to period between open_time and close_time
         trade_period = grouped[(grouped['time'] >= open_time) &
